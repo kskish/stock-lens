@@ -13,10 +13,18 @@
   --red: #bd5959;
 }
 
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: #f3f5f8;
+  overscroll-behavior: none;
+}
+
 * { box-sizing: border-box; }
 body {
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100svh;
   margin: 0;
   background:
     radial-gradient(ellipse at 8% 12%, rgba(143, 207, 238, .34), transparent 34%),
@@ -24,7 +32,9 @@ body {
     radial-gradient(ellipse at 54% 92%, rgba(205, 231, 197, .34), transparent 40%),
     linear-gradient(135deg, #f8fafc, #edf2f7 56%, #f8f6f2);
   background-attachment: fixed;
+  overscroll-behavior: none;
 }
+#root { min-height: 100vh; min-height: 100svh; }
 button, input { font: inherit; }
 .page-shell { position: relative; z-index: 1; width: min(1080px, calc(100% - 48px)); margin: 0 auto; padding: 76px 0 124px; }
 .page-header { margin-bottom: 38px; }
@@ -132,6 +142,7 @@ body:has(.page-shell[data-theme="dark"]) {
     radial-gradient(ellipse at 54% 92%, rgba(57, 91, 67, .27), transparent 40%),
     linear-gradient(135deg, #141922, #1a2028 56%, #171a20);
 }
+html:has(.page-shell[data-theme="dark"]) { background: #141922; }
 .page-shell[data-theme="dark"] { color: #eff2ed; --muted: #a5aca3; --green: #83c49a; --red: #f08d8d; }
 .page-shell[data-theme="dark"] .eyebrow { color: #a3aca1; }
 .page-shell[data-theme="dark"] .theme-toggle,
