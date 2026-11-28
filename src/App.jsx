@@ -62,7 +62,15 @@ function App() {
           <div className="eyebrow"><span className="eyebrow-dot" /> PERSONAL FINANCE</div>
           <Button className="theme-toggle" size="small" rounded type="button" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} title={isDark ? "Switch to light mode" : "Switch to dark mode"}>
             {isDark ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.5A8.5 8.5 0 0 1 8.5 3.6 8.5 8.5 0 1 0 20.4 15.5Z" /></svg>
+              <svg className="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <defs>
+                  <mask id="theme-moon-cutout">
+                    <rect width="24" height="24" fill="white" />
+                    <circle cx="17" cy="7" r="8.5" fill="black" />
+                  </mask>
+                </defs>
+                <circle cx="11" cy="13" r="9" mask="url(#theme-moon-cutout)" />
+              </svg>
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
             )}

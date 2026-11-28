@@ -32,6 +32,7 @@ button, input { font: inherit; }
 .theme-toggle, .clear-button { color: #596157; cursor: pointer; transition: color .15s; }
 .theme-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 12px; }
 .theme-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle svg.theme-icon-moon { fill: currentColor; stroke: none; }
 .fields-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 27px; }
 .clear-button { padding: 6px 10px; color: #6f806f; font-size: 10px; font-weight: 600; }
 .clear-button:disabled { color: #b7bcb5; cursor: default; }
