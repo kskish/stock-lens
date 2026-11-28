@@ -3,9 +3,9 @@ import { FX_FEE_RATE, USD_TO_CAD_RATE } from "./config/settings.js";
 import { calculateProfit } from "./utils/profitCalculator.js";
 
 const fields = [
-  { name: "shares", label: "Number of shares", hint: "How many shares do you own?", step: "any" },
-  { name: "purchasePrice", label: "Purchase price per share", hint: "USD per share", step: "0.01" },
-  { name: "sellingPrice", label: "Future selling price per share", hint: "USD per share", step: "0.01" },
+  { name: "shares", label: "Number of shares", hint: "How many shares do you own?", step: "any", controlStep: 1 },
+  { name: "purchasePrice", label: "Purchase price per share", hint: "USD per share", step: "0.01", controlStep: 0.01 },
+  { name: "sellingPrice", label: "Future selling price per share", hint: "USD per share", step: "0.01", controlStep: 0.01 },
 ];
 
 const currency = (value, code) =>
@@ -41,13 +41,23 @@ function App() {
     localStorage.setItem("stock-lens-theme", nextTheme);
   }
 
+  function adjustField(name, amount) {
+    const currentValue = Number(values[name]) || 0;
+    const nextValue = Math.max(0, currentValue + amount);
+    setValues((current) => ({ ...current, [name]: String(Number(nextValue.toFixed(8))) }));
+  }
+
   return (
     <main className="page-shell" data-theme={isDark ? "dark" : "light"}>
       <header className="page-header">
         <div className="header-topline">
           <div className="eyebrow"><span className="eyebrow-dot" /> PERSONAL FINANCE</div>
-          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${isDark ? "day" : "night"} mode`}>
-            <span aria-hidden="true">{isDark ? "☀" : "☾"}</span> {isDark ? "Day mode" : "Night mode"}
+          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} title={isDark ? "Switch to light mode" : "Switch to dark mode"}>
+            {isDark ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.5A8.5 8.5 0 0 1 8.5 3.6 8.5 8.5 0 1 0 20.4 15.5Z" /></svg>
+            )}
           </button>
         </div>
         <h1>Stock Profit Converter</h1>
@@ -71,10 +81,11 @@ function App() {
           </div>
           <div className="fields">
             {fields.map((field) => (
-              <label className="field" key={field.name}>
-                <span className="field-label">{field.label}</span>
+              <div className="field" key={field.name}>
+                <label className="field-label" htmlFor={field.name}>{field.label}</label>
                 <span className="input-wrap">
                   <input
+                    id={field.name}
                     type="number"
                     name={field.name}
                     min="0"
@@ -85,13 +96,21 @@ function App() {
                     onChange={updateField}
                     aria-describedby={`${field.name}-hint`}
                   />
+                  <span className="stepper" aria-label={`${field.label} controls`}>
+                    <button type="button" aria-label={`Increase ${field.label.toLowerCase()}`} onClick={() => adjustField(field.name, field.controlStep)}>
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 7.5 3.5-3 3.5 3" /></svg>
+                    </button>
+                    <button type="button" aria-label={`Decrease ${field.label.toLowerCase()}`} disabled={!values[field.name] || Number(values[field.name]) <= 0} onClick={() => adjustField(field.name, -field.controlStep)}>
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" /></svg>
+                    </button>
+                  </span>
                   {field.name !== "shares" && <span className="input-unit">USD</span>}
                 </span>
                 <span className="field-hint" id={`${field.name}-hint`}>{field.hint}</span>
-              </label>
+              </div>
             ))}
           </div>
-          <div className="privacy-note"><span aria-hidden="true">↗</span> Your numbers stay in this browser.</div>
+          <div className="privacy-note"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg> Your numbers stay in this browser.</div>
         </section>
 
         <section className={`card result-card ${results ? (isProfit ? "is-profit" : "is-loss") : ""}`} aria-labelledby="result-heading" aria-live="polite">
@@ -129,7 +148,7 @@ function App() {
             </>
           ) : (
             <div className="empty-state">
-              <div className="empty-icon" aria-hidden="true">↗</div>
+              <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16" /><path d="m7 15 4-4 3 2 5-6" /></svg></div>
               <h3>{hasInvalid ? "Check your numbers" : "Your result will appear here"}</h3>
               <p>{hasInvalid ? "Use valid numbers that are zero or greater." : "Fill in all three fields to see your estimated profit or loss."}</p>
             </div>
