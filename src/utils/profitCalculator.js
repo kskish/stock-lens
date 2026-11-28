@@ -4,13 +4,22 @@ export function calculateProfit(shares, purchasePrice, sellingPrice) {
   const purchaseCostUsd = shares * purchasePrice;
   const saleValueUsd = shares * sellingPrice;
   const grossProfitUsd = saleValueUsd - purchaseCostUsd;
-  const convertedProfitCad = grossProfitUsd * USD_TO_CAD_RATE;
-  const finalProfitCad = convertedProfitCad * (1 - FX_FEE_RATE);
+  const purchaseCostCadBeforeFee = purchaseCostUsd * USD_TO_CAD_RATE;
+  const purchaseFxFeeCad = purchaseCostCadBeforeFee * FX_FEE_RATE;
+  const purchaseCostCad = purchaseCostCadBeforeFee + purchaseFxFeeCad;
+  const saleValueCadBeforeFee = saleValueUsd * USD_TO_CAD_RATE;
+  const saleFxFeeCad = saleValueCadBeforeFee * FX_FEE_RATE;
+  const saleValueCad = saleValueCadBeforeFee - saleFxFeeCad;
+  const finalProfitCad = saleValueCad - purchaseCostCad;
 
   return {
     purchaseCostUsd,
     saleValueUsd,
     grossProfitUsd,
+    purchaseCostCad,
+    purchaseFxFeeCad,
+    saleValueCad,
+    saleFxFeeCad,
     finalProfitCad,
   };
 }

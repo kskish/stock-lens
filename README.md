@@ -1,6 +1,6 @@
 # Stock Profit Converter
 
-A small React app that estimates stock profit or loss in CAD. It uses a configurable USD-to-CAD rate and applies a 1.5% Wealthsimple-style FX fee to the converted profit amount.
+A small React app that estimates stock profit or loss in CAD. It uses a configurable USD-to-CAD reference rate and applies the configured FX conversion fee separately to the buy and sell conversions. The estimate assumes the trade is funded in CAD and USD sale proceeds are converted back to CAD. Keeping USD in a USD account can avoid repeated conversion fees.
 
 ## Run locally
 

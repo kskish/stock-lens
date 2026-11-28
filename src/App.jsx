@@ -17,6 +17,7 @@ const currency = (value, code) =>
 
 function App() {
   const [values, setValues] = useState({ shares: "", purchasePrice: "", sellingPrice: "" });
+  const [isDark, setIsDark] = useState(() => localStorage.getItem("stock-lens-theme") === "dark");
   const entries = Object.values(values);
   const hasEmpty = entries.some((value) => value.trim() === "");
   const hasInvalid = entries.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0);
@@ -30,10 +31,25 @@ function App() {
     setValues((current) => ({ ...current, [name]: value }));
   }
 
+  function clearInputs() {
+    setValues({ shares: "", purchasePrice: "", sellingPrice: "" });
+  }
+
+  function toggleTheme() {
+    const nextTheme = isDark ? "light" : "dark";
+    setIsDark(!isDark);
+    localStorage.setItem("stock-lens-theme", nextTheme);
+  }
+
   return (
-    <main className="page-shell">
+    <main className="page-shell" data-theme={isDark ? "dark" : "light"}>
       <header className="page-header">
-        <div className="eyebrow"><span className="eyebrow-dot" /> PERSONAL FINANCE</div>
+        <div className="header-topline">
+          <div className="eyebrow"><span className="eyebrow-dot" /> PERSONAL FINANCE</div>
+          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${isDark ? "day" : "night"} mode`}>
+            <span aria-hidden="true">{isDark ? "☀" : "☾"}</span> {isDark ? "Day mode" : "Night mode"}
+          </button>
+        </div>
         <h1>Stock Profit Converter</h1>
         <p className="intro">See what your investment could earn in Canadian dollars.</p>
       </header>
@@ -46,6 +62,12 @@ function App() {
               <h2 id="details-heading">Your trade</h2>
               <p>Enter your share details to get an estimate.</p>
             </div>
+          </div>
+          <div className="fields-heading">
+            <span className="field-label">Trade details</span>
+            <button className="clear-button" type="button" onClick={clearInputs} disabled={hasEmpty && entries.every((value) => value === "")}>
+              Clear
+            </button>
           </div>
           <div className="fields">
             {fields.map((field) => (
@@ -86,18 +108,24 @@ function App() {
               <div className="hero-result">
                 <span className="result-caption">ESTIMATED {isProfit ? "PROFIT" : "LOSS"} IN CAD</span>
                 <strong className="result-total">{currency(results.finalProfitCad, "CAD")}</strong>
-                <span className="result-status"><span className="status-dot" /> {isProfit ? "After conversion fee" : "After conversion fee"}</span>
+                <span className="result-status"><span className="status-dot" /> After buy + sell FX fees</span>
               </div>
               <div className="breakdown">
                 <div className="breakdown-row"><span>Total purchase cost</span><strong>{currency(results.purchaseCostUsd, "USD")} <small>USD</small></strong></div>
                 <div className="breakdown-row"><span>Total sale value</span><strong>{currency(results.saleValueUsd, "USD")} <small>USD</small></strong></div>
                 <div className="breakdown-row"><span>Gross {results.grossProfitUsd < 0 ? "loss" : "profit"}</span><strong className={results.grossProfitUsd < 0 ? "negative" : "positive"}>{currency(results.grossProfitUsd, "USD")} <small>USD</small></strong></div>
               </div>
-              <div className="assumptions">
-                <div className="assumption-row"><span>Exchange rate</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</strong></div>
-                <div className="assumption-row"><span>Wealthsimple-style FX fee</span><strong>{(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>
+              <div className="conversion-breakdown">
+                <div className="assumption-row"><span>Purchase cost in CAD, incl. buy FX fee</span><strong>{currency(results.purchaseCostCad, "CAD")}</strong></div>
+                <div className="assumption-row"><span>Sale proceeds in CAD, after sell FX fee</span><strong>{currency(results.saleValueCad, "CAD")}</strong></div>
+                <div className="assumption-row"><span>Buy conversion fee</span><strong>{currency(results.purchaseFxFeeCad, "CAD")}</strong></div>
+                <div className="assumption-row"><span>Sell conversion fee</span><strong>{currency(results.saleFxFeeCad, "CAD")}</strong></div>
               </div>
-              <p className="formula-note">FX fee is applied to the converted profit amount.</p>
+              <div className="assumptions">
+                <div className="assumption-row"><span>Reference exchange rate</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</strong></div>
+                <div className="assumption-row"><span>FX conversion fee per conversion</span><strong>{(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>
+              </div>
+              <p className="formula-note">The 1.5% is the conversion fee, charged on top of the corporate exchange rate, once when buying and again when selling. Assumes CAD-funded trades with USD proceeds converted back to CAD.</p>
             </>
           ) : (
             <div className="empty-state">
@@ -109,7 +137,10 @@ function App() {
         </section>
       </div>
 
-      <footer className="page-footer">An estimate for planning purposes. Actual exchange rates and fees may vary.</footer>
+      <footer className="page-footer">
+        <p>Estimate only. Wealthsimple’s corporate exchange rate includes a variable spread; actual rates and fees can vary.</p>
+        <p>Fee details: <a href="https://help.wealthsimple.com/hc/en-ca/articles/4415548242971-Convert-funds-between-CAD-and-USD" target="_blank" rel="noreferrer">FX conversion fees</a> · <a href="https://help.wealthsimple.com/hc/en-ca/articles/4414660979355-Upgrade-to-USD-accounts-for-trading" target="_blank" rel="noreferrer">USD accounts</a></p>
+      </footer>
     </main>
   );
 }
