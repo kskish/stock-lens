@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FX_FEE_RATE, USD_TO_CAD_RATE } from "./config/settings.js";
-import { calculateProfit } from "./utils/profitCalculator.js";
+import { calculate100SharePurchase, calculateProfit } from "./utils/profitCalculator.js";
 
 const fields = [
   { name: "shares", label: "Number of shares", hint: "How many shares do you own?", step: "any", controlStep: 1 },
@@ -18,6 +18,8 @@ const currency = (value, code) =>
 function App() {
   const [values, setValues] = useState({ shares: "", purchasePrice: "", sellingPrice: "" });
   const [isDark, setIsDark] = useState(() => localStorage.getItem("stock-lens-theme") === "dark");
+  const [activePage, setActivePage] = useState("profit");
+  const [sharePriceUsd, setSharePriceUsd] = useState("");
   const entries = Object.values(values);
   const hasEmpty = entries.some((value) => value.trim() === "");
   const hasInvalid = entries.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0);
@@ -25,6 +27,11 @@ function App() {
     ? calculateProfit(Number(values.shares), Number(values.purchasePrice), Number(values.sellingPrice))
     : null;
   const isProfit = results && results.finalProfitCad >= 0;
+  const sharePriceEmpty = sharePriceUsd.trim() === "";
+  const sharePriceInvalid = !Number.isFinite(Number(sharePriceUsd)) || Number(sharePriceUsd) < 0;
+  const shareResults = !sharePriceEmpty && !sharePriceInvalid
+    ? calculate100SharePurchase(Number(sharePriceUsd))
+    : null;
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -61,10 +68,10 @@ function App() {
           </button>
         </div>
         <h1>Stock Profit Converter</h1>
-        <p className="intro">See what your investment could earn in Canadian dollars.</p>
+        <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : "Estimate the Canadian dollars needed to buy 100 shares."}</p>
       </header>
 
-      <div className="layout">
+      {activePage === "profit" ? <div className="layout">
         <section className="card input-card" aria-labelledby="details-heading">
           <div className="section-heading">
             <span className="step-number">01</span>
@@ -154,12 +161,95 @@ function App() {
             </div>
           )}
         </section>
-      </div>
+      </div> : (
+        <div className="share-calculator-layout">
+          <section className="card input-card" aria-labelledby="share-details-heading">
+            <div className="section-heading">
+              <span className="step-number">01</span>
+              <div>
+                <h2 id="share-details-heading">Buy 100 shares</h2>
+                <p>Enter the USD price for one share.</p>
+              </div>
+            </div>
+            <div className="share-price-field">
+              <div className="field">
+                <label className="field-label" htmlFor="share-price-usd">Price per share</label>
+                <span className="input-wrap">
+                  <input
+                    id="share-price-usd"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={sharePriceUsd}
+                    onChange={(event) => setSharePriceUsd(event.target.value)}
+                    aria-describedby="share-price-hint"
+                  />
+                  <span className="stepper" aria-label="Price per share controls">
+                    <button type="button" aria-label="Increase price per share" onClick={() => setSharePriceUsd(String(Number(((Number(sharePriceUsd) || 0) + 0.01).toFixed(2))))}>
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 7.5 3.5-3 3.5 3" /></svg>
+                    </button>
+                    <button type="button" aria-label="Decrease price per share" disabled={!sharePriceUsd || Number(sharePriceUsd) <= 0} onClick={() => setSharePriceUsd(String(Math.max(0, Number((Number(sharePriceUsd) - 0.01).toFixed(2)))))}>
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" /></svg>
+                    </button>
+                  </span>
+                  <span className="input-unit">USD</span>
+                </span>
+                <span className="field-hint" id="share-price-hint">Price of one share in US dollars</span>
+              </div>
+            </div>
+            <div className="share-note">Estimate includes the configured buy-side FX conversion fee.</div>
+          </section>
+
+          <section className="card result-card share-result-card" aria-labelledby="share-result-heading" aria-live="polite">
+            <div className="section-heading result-heading">
+              <span className="step-number">02</span>
+              <div>
+                <h2 id="share-result-heading">CAD needed</h2>
+                <p>For 100 shares at your entered price.</p>
+              </div>
+            </div>
+            {shareResults ? (
+              <>
+                <div className="hero-result">
+                  <span className="result-caption">ESTIMATED BUYING POWER REQUIRED</span>
+                  <strong className="result-total share-total">{currency(shareResults.totalCad, "CAD")}</strong>
+                  <span className="result-status"><span className="status-dot" /> Includes buy FX fee</span>
+                </div>
+                <div className="conversion-breakdown share-breakdown">
+                  <div className="assumption-row"><span>Shares</span><strong>{shareResults.shares}</strong></div>
+                  <div className="assumption-row"><span>Total stock price</span><strong>{currency(shareResults.totalUsd, "USD")}</strong></div>
+                  <div className="assumption-row"><span>Converted at 1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</span><strong>{currency(shareResults.exchangeValueCad, "CAD")}</strong></div>
+                  <div className="assumption-row"><span>Buy FX conversion fee ({(FX_FEE_RATE * 100).toFixed(1)}%)</span><strong>{currency(shareResults.fxFeeCad, "CAD")}</strong></div>
+                </div>
+              </>
+            ) : (
+              <div className="empty-state share-empty-state">
+                <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16" /><path d="M8 15h2m2-4h2m2-4h2" /></svg></div>
+                <h3>{sharePriceInvalid ? "Check the stock price" : "Your estimate will appear here"}</h3>
+                <p>{sharePriceInvalid ? "Enter a valid price that is zero or greater." : "Enter a price per share to see the CAD needed for 100 shares."}</p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <footer className="page-footer">
         <p>Estimate only. Wealthsimple’s corporate exchange rate includes a variable spread; actual rates and fees can vary.</p>
         <p>Fee details: <a href="https://help.wealthsimple.com/hc/en-ca/articles/4415548242971-Convert-funds-between-CAD-and-USD" target="_blank" rel="noreferrer">FX conversion fees</a> · <a href="https://help.wealthsimple.com/hc/en-ca/articles/4414660979355-Upgrade-to-USD-accounts-for-trading" target="_blank" rel="noreferrer">USD accounts</a></p>
       </footer>
+
+      <nav className="bottom-nav" aria-label="App pages">
+        <button className={activePage === "profit" ? "nav-item active" : "nav-item"} type="button" aria-current={activePage === "profit" ? "page" : undefined} onClick={() => setActivePage("profit")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16" /><path d="m7 15 4-4 3 2 5-6" /></svg>
+          <span>Profit</span>
+        </button>
+        <button className={activePage === "shares" ? "nav-item active" : "nav-item"} type="button" aria-current={activePage === "shares" ? "page" : undefined} onClick={() => setActivePage("shares")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M15.4 9.3c-.5-.7-1.4-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.8 5.8 1.1 5.8 4.1 0 1.2-1.1 2-2.8 2-1.2 0-2.2-.4-2.9-1.2M12 6.5v11" /></svg>
+          <span>100 shares</span>
+        </button>
+      </nav>
     </main>
   );
 }

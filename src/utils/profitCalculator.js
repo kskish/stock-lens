@@ -23,3 +23,18 @@ export function calculateProfit(shares, purchasePrice, sellingPrice) {
     finalProfitCad,
   };
 }
+
+export function calculate100SharePurchase(pricePerShareUsd) {
+  const shares = 100;
+  const totalUsd = pricePerShareUsd * shares;
+  const exchangeValueCad = totalUsd * USD_TO_CAD_RATE;
+  const fxFeeCad = exchangeValueCad * FX_FEE_RATE;
+
+  return {
+    shares,
+    totalUsd,
+    exchangeValueCad,
+    fxFeeCad,
+    totalCad: exchangeValueCad + fxFeeCad,
+  };
+}
