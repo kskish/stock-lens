@@ -43,6 +43,10 @@ function App() {
     setValues({ shares: "", purchasePrice: "", sellingPrice: "" });
   }
 
+  function clearSharePrice() {
+    setSharePriceUsd("");
+  }
+
   function toggleTheme() {
     const nextTheme = isDark ? "light" : "dark";
     setIsDark(!isDark);
@@ -181,6 +185,12 @@ function App() {
               </div>
             </div>
             <div className="share-price-field">
+              <div className="fields-heading">
+                <span className="field-label">Purchase details</span>
+                <Button className="clear-button" size="small" type="button" onClick={clearSharePrice} disabled={sharePriceEmpty}>
+                  Clear
+                </Button>
+              </div>
               <div className="field">
                 <label className="field-label" htmlFor="share-price-usd">Price per share</label>
                 <span className="input-wrap">
