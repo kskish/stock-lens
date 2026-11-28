@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Button, Card, Glass } from "react-magic-ui";
 import { FX_FEE_RATE, USD_TO_CAD_RATE } from "./config/settings.js";
 import { calculate100SharePurchase, calculateProfit } from "./utils/profitCalculator.js";
 
@@ -59,20 +60,20 @@ function App() {
       <header className="page-header">
         <div className="header-topline">
           <div className="eyebrow"><span className="eyebrow-dot" /> PERSONAL FINANCE</div>
-          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} title={isDark ? "Switch to light mode" : "Switch to dark mode"}>
+          <Button className="theme-toggle" size="small" rounded type="button" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} title={isDark ? "Switch to light mode" : "Switch to dark mode"}>
             {isDark ? (
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.5A8.5 8.5 0 0 1 8.5 3.6 8.5 8.5 0 1 0 20.4 15.5Z" /></svg>
             )}
-          </button>
+          </Button>
         </div>
         <h1>Stock Profit Converter</h1>
         <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : "Estimate the Canadian dollars needed to buy 100 shares."}</p>
       </header>
 
       {activePage === "profit" ? <div className="layout">
-        <section className="card input-card" aria-labelledby="details-heading">
+        <Card className="card input-card" role="region" aria-labelledby="details-heading" material="frosted" size="large">
           <div className="section-heading">
             <span className="step-number">01</span>
             <div>
@@ -82,9 +83,9 @@ function App() {
           </div>
           <div className="fields-heading">
             <span className="field-label">Trade details</span>
-            <button className="clear-button" type="button" onClick={clearInputs} disabled={hasEmpty && entries.every((value) => value === "")}>
+            <Button className="clear-button" size="small" type="button" onClick={clearInputs} disabled={hasEmpty && entries.every((value) => value === "")}>
               Clear
-            </button>
+            </Button>
           </div>
           <div className="fields">
             {fields.map((field) => (
@@ -118,9 +119,9 @@ function App() {
             ))}
           </div>
           <div className="privacy-note"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg> Your numbers stay in this browser.</div>
-        </section>
+        </Card>
 
-        <section className={`card result-card ${results ? (isProfit ? "is-profit" : "is-loss") : ""}`} aria-labelledby="result-heading" aria-live="polite">
+        <Card className={`card result-card ${results ? (isProfit ? "is-profit" : "is-loss") : ""}`} role="region" aria-labelledby="result-heading" aria-live="polite" material="frosted" size="large">
           <div className="section-heading result-heading">
             <span className="step-number">02</span>
             <div>
@@ -131,11 +132,11 @@ function App() {
 
           {results ? (
             <>
-              <div className="hero-result">
+              <Glass className="hero-result">
                 <span className="result-caption">ESTIMATED {isProfit ? "PROFIT" : "LOSS"} IN CAD</span>
                 <strong className="result-total">{currency(results.finalProfitCad, "CAD")}</strong>
                 <span className="result-status"><span className="status-dot" /> After buy + sell FX fees</span>
-              </div>
+              </Glass>
               <div className="breakdown">
                 <div className="breakdown-row"><span>Total purchase cost</span><strong>{currency(results.purchaseCostUsd, "USD")} <small>USD</small></strong></div>
                 <div className="breakdown-row"><span>Total sale value</span><strong>{currency(results.saleValueUsd, "USD")} <small>USD</small></strong></div>
@@ -160,10 +161,10 @@ function App() {
               <p>{hasInvalid ? "Use valid numbers that are zero or greater." : "Fill in all three fields to see your estimated profit or loss."}</p>
             </div>
           )}
-        </section>
+        </Card>
       </div> : (
         <div className="share-calculator-layout">
-          <section className="card input-card" aria-labelledby="share-details-heading">
+          <Card className="card input-card" role="region" aria-labelledby="share-details-heading" material="frosted" size="large">
             <div className="section-heading">
               <span className="step-number">01</span>
               <div>
@@ -200,9 +201,9 @@ function App() {
               </div>
             </div>
             <div className="share-note">Estimate includes the configured buy-side FX conversion fee.</div>
-          </section>
+          </Card>
 
-          <section className="card result-card share-result-card" aria-labelledby="share-result-heading" aria-live="polite">
+          <Card className="card result-card share-result-card" role="region" aria-labelledby="share-result-heading" aria-live="polite" material="frosted" size="large">
             <div className="section-heading result-heading">
               <span className="step-number">02</span>
               <div>
@@ -212,11 +213,11 @@ function App() {
             </div>
             {shareResults ? (
               <>
-                <div className="hero-result">
+                <Glass className="hero-result">
                   <span className="result-caption">ESTIMATED BUYING POWER REQUIRED</span>
                   <strong className="result-total share-total">{currency(shareResults.totalCad, "CAD")}</strong>
                   <span className="result-status"><span className="status-dot" /> Includes buy FX fee</span>
-                </div>
+                </Glass>
                 <div className="conversion-breakdown share-breakdown">
                   <div className="assumption-row"><span>Shares</span><strong>{shareResults.shares}</strong></div>
                   <div className="assumption-row"><span>Total stock price</span><strong>{currency(shareResults.totalUsd, "USD")}</strong></div>
@@ -231,7 +232,7 @@ function App() {
                 <p>{sharePriceInvalid ? "Enter a valid price that is zero or greater." : "Enter a price per share to see the CAD needed for 100 shares."}</p>
               </div>
             )}
-          </section>
+          </Card>
         </div>
       )}
 
@@ -240,16 +241,16 @@ function App() {
         <p>Fee details: <a href="https://help.wealthsimple.com/hc/en-ca/articles/4415548242971-Convert-funds-between-CAD-and-USD" target="_blank" rel="noreferrer">FX conversion fees</a> · <a href="https://help.wealthsimple.com/hc/en-ca/articles/4414660979355-Upgrade-to-USD-accounts-for-trading" target="_blank" rel="noreferrer">USD accounts</a></p>
       </footer>
 
-      <nav className="bottom-nav" aria-label="App pages">
-        <button className={activePage === "profit" ? "nav-item active" : "nav-item"} type="button" aria-current={activePage === "profit" ? "page" : undefined} onClick={() => setActivePage("profit")}>
+      <Glass as="nav" className="bottom-nav" aria-label="App pages">
+        <Button className={activePage === "profit" ? "nav-item active" : "nav-item"} size="small" type="button" aria-current={activePage === "profit" ? "page" : undefined} onClick={() => setActivePage("profit")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16" /><path d="m7 15 4-4 3 2 5-6" /></svg>
           <span>Profit</span>
-        </button>
-        <button className={activePage === "shares" ? "nav-item active" : "nav-item"} type="button" aria-current={activePage === "shares" ? "page" : undefined} onClick={() => setActivePage("shares")}>
+        </Button>
+        <Button className={activePage === "shares" ? "nav-item active" : "nav-item"} size="small" type="button" aria-current={activePage === "shares" ? "page" : undefined} onClick={() => setActivePage("shares")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M15.4 9.3c-.5-.7-1.4-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.8 5.8 1.1 5.8 4.1 0 1.2-1.1 2-2.8 2-1.2 0-2.2-.4-2.9-1.2M12 6.5v11" /></svg>
           <span>100 shares</span>
-        </button>
-      </nav>
+        </Button>
+      </Glass>
     </main>
   );
 }
