@@ -38,3 +38,19 @@ export function calculate100SharePurchase(pricePerShareUsd) {
     totalCad: exchangeValueCad + fxFeeCad,
   };
 }
+
+export function calculateCoveredCall(purchasePriceUsd, strikePriceUsd, premiumPerShareUsd) {
+  const shares = 100;
+  const premiumRate = purchasePriceUsd > 0 ? (premiumPerShareUsd / purchasePriceUsd) * 100 : 0;
+  const stockCostCad = shares * purchasePriceUsd * USD_TO_CAD_RATE * (1 + FX_FEE_RATE);
+  const assignmentProceedsCad = shares * strikePriceUsd * USD_TO_CAD_RATE * (1 - FX_FEE_RATE);
+  const premiumCad = shares * premiumPerShareUsd * USD_TO_CAD_RATE * (1 - FX_FEE_RATE);
+
+  return {
+    shares,
+    premiumRate,
+    premiumCad,
+    stockGainCad: assignmentProceedsCad - stockCostCad,
+    profitCad: assignmentProceedsCad + premiumCad - stockCostCad,
+  };
+}

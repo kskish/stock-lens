@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button, Card, Glass } from "react-magic-ui";
 import { FX_FEE_RATE, USD_TO_CAD_RATE } from "./config/settings.js";
-import { calculate100SharePurchase, calculateProfit } from "./utils/profitCalculator.js";
+import { calculate100SharePurchase, calculateCoveredCall, calculateProfit } from "./utils/profitCalculator.js";
 
 const fields = [
   { name: "shares", label: "Number of shares", hint: "How many shares do you own?", step: "any", controlStep: 1 },
@@ -21,6 +21,7 @@ function App() {
   const [isDark, setIsDark] = useState(() => localStorage.getItem("stock-lens-theme") === "dark");
   const [activePage, setActivePage] = useState("profit");
   const [sharePriceUsd, setSharePriceUsd] = useState("");
+  const [coveredCallValues, setCoveredCallValues] = useState({ purchasePrice: "", strikePrice: "", premium: "" });
   const entries = Object.values(values);
   const hasEmpty = entries.some((value) => value.trim() === "");
   const hasInvalid = entries.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0);
@@ -32,6 +33,12 @@ function App() {
   const sharePriceInvalid = !Number.isFinite(Number(sharePriceUsd)) || Number(sharePriceUsd) < 0;
   const shareResults = !sharePriceEmpty && !sharePriceInvalid
     ? calculate100SharePurchase(Number(sharePriceUsd))
+    : null;
+  const coveredCallEntries = Object.values(coveredCallValues);
+  const coveredCallEmpty = coveredCallEntries.some((value) => value.trim() === "");
+  const coveredCallInvalid = coveredCallEntries.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0);
+  const coveredCallResults = !coveredCallEmpty && !coveredCallInvalid
+    ? calculateCoveredCall(Number(coveredCallValues.purchasePrice), Number(coveredCallValues.strikePrice), Number(coveredCallValues.premium))
     : null;
 
   function updateField(event) {
@@ -81,7 +88,7 @@ function App() {
           </Button>
         </div>
         <h1>Stock Profit Converter</h1>
-        <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : "Estimate the Canadian dollars needed to buy 100 shares."}</p>
+        <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : activePage === "shares" ? "Estimate the Canadian dollars needed to buy 100 shares." : "Estimate your covered call premium and profit if your shares are called away."}</p>
       </header>
 
       {activePage === "profit" ? <div className="layout">
@@ -174,7 +181,7 @@ function App() {
             </div>
           )}
         </Card>
-      </div> : (
+      </div> : activePage === "shares" ? (
         <div className="share-calculator-layout">
           <Card className="card input-card" role="region" aria-labelledby="share-details-heading" material="frosted" size="large">
             <div className="section-heading">
@@ -252,6 +259,71 @@ function App() {
             )}
           </Card>
         </div>
+      ) : (
+        <div className="share-calculator-layout">
+          <Card className="card input-card" role="region" aria-labelledby="covered-call-details-heading" material="frosted" size="large">
+            <div className="section-heading">
+              <span className="step-number">01</span>
+              <div>
+                <h2 id="covered-call-details-heading">Covered call</h2>
+                <p>One contract covering 100 shares.</p>
+              </div>
+            </div>
+            <div className="fields-heading">
+              <span className="field-label">Option details</span>
+              <Button className="clear-button" size="small" type="button" onClick={() => setCoveredCallValues({ purchasePrice: "", strikePrice: "", premium: "" })} disabled={coveredCallEmpty}>Clear</Button>
+            </div>
+            <div className="fields">
+              {[
+                { name: "purchasePrice", label: "Share purchase price", hint: "USD per share" },
+                { name: "strikePrice", label: "Call strike price", hint: "USD per share" },
+                { name: "premium", label: "Option premium", hint: "USD per share; enter the quoted premium" },
+              ].map((field) => (
+                <div className="field" key={field.name}>
+                  <label className="field-label" htmlFor={`covered-${field.name}`}>{field.label}</label>
+                  <span className="input-wrap">
+                    <input id={`covered-${field.name}`} type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={coveredCallValues[field.name]} onChange={(event) => setCoveredCallValues((current) => ({ ...current, [field.name]: event.target.value }))} />
+                    <span className="input-unit">USD</span>
+                  </span>
+                  <span className="field-hint">{field.hint}</span>
+                </div>
+              ))}
+            </div>
+            <div className="share-note">Assumes 100 shares are assigned at the strike and USD amounts are converted to CAD using the configured rate and FX fees.</div>
+          </Card>
+
+          <Card className={`card result-card share-result-card ${coveredCallResults ? (coveredCallResults.profitCad >= 0 ? "is-profit" : "is-loss") : ""}`} role="region" aria-labelledby="covered-call-result-heading" aria-live="polite" material="frosted" size="large">
+            <div className="section-heading result-heading">
+              <span className="step-number">02</span>
+              <div>
+                <h2 id="covered-call-result-heading">If shares are called away</h2>
+                <p>Estimated outcome when the stock reaches your strike.</p>
+              </div>
+            </div>
+            {coveredCallResults ? (
+              <>
+                <Glass className="hero-result">
+                  <span className="result-caption">ESTIMATED PROFIT IN CAD</span>
+                  <strong className="result-total share-total">{currency(coveredCallResults.profitCad, "CAD")}</strong>
+                  <span className="result-status"><span className="status-dot" /> Includes premium and estimated FX fees</span>
+                </Glass>
+                <div className="conversion-breakdown share-breakdown">
+                  <div className="assumption-row"><span>Premium rate on purchase price</span><strong>{coveredCallResults.premiumRate.toFixed(2)}%</strong></div>
+                  <div className="assumption-row"><span>Premium received, net of sell FX fee</span><strong>{currency(coveredCallResults.premiumCad, "CAD")}</strong></div>
+                  <div className="assumption-row"><span>Share gain or loss at strike, after FX fees</span><strong className={coveredCallResults.stockGainCad >= 0 ? "positive" : "negative"}>{currency(coveredCallResults.stockGainCad, "CAD")}</strong></div>
+                  <div className="assumption-row"><span>Shares assigned</span><strong>{coveredCallResults.shares}</strong></div>
+                  <div className="assumption-row"><span>FX rate / fee per conversion</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")} · {(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>
+                </div>
+              </>
+            ) : (
+              <div className="empty-state share-empty-state">
+                <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16" /><path d="m7 15 4-4 3 2 5-6" /></svg></div>
+                <h3>{coveredCallInvalid ? "Check your numbers" : "Your estimate will appear here"}</h3>
+                <p>{coveredCallInvalid ? "Enter valid prices and premium that are zero or greater." : "Enter your purchase price, strike, and premium to estimate the CAD profit at assignment."}</p>
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       <footer className="page-footer">
@@ -265,8 +337,12 @@ function App() {
           <span>Profit</span>
         </Button>
         <Button className={activePage === "shares" ? "nav-item active" : "nav-item"} size="small" type="button" aria-current={activePage === "shares" ? "page" : undefined} onClick={() => setActivePage("shares")}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M15.4 9.3c-.5-.7-1.4-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.8 5.8 1.1 5.8 4.1 0 1.2-1.1 2-2.8 2-1.2 0-2.2-.4-2.9-1.2M12 6.5v11" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3" /><path d="M4.5 6v5c0 1.7 3.4 3 7.5 3 1.4 0 2.7-.2 3.8-.5M4.5 11v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-5M4.5 6v5c0 1.7 3.4 3 7.5 3" /><path d="M19.5 8v3" /></svg>
           <span>100 shares</span>
+        </Button>
+        <Button className={activePage === "covered" ? "nav-item active" : "nav-item"} size="small" type="button" aria-current={activePage === "covered" ? "page" : undefined} onClick={() => setActivePage("covered")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 9 11l3.5 3.5L20.5 6.5" /><path d="M15.5 6.5h5v5" /><path d="M4 20h16" /></svg>
+          <span>Covered call</span>
         </Button>
       </Glass>
     </main>

@@ -192,6 +192,10 @@ html:has(.page-shell[data-theme="dark"]) { background: #141922; }
   .input-card, .result-card { padding: 23px; }
   .empty-state { min-height: 220px; }
   .result-total { font-size: 38px; }
+  input { font-size: 16px; }
+  .breakdown-row, .assumption-row { align-items: flex-start; }
+  .breakdown-row strong, .assumption-row strong { white-space: normal; text-align: right; }
+  .stepper { width: 30px; height: 37px; }
 }
 
 @media (max-width: 420px) {
@@ -203,4 +207,8 @@ html:has(.page-shell[data-theme="dark"]) { background: #141922; }
   .conversion-breakdown { padding-top: 14px !important; }
   .breakdown-row, .assumption-row { font-size: 10px; }
   .breakdown-row strong, .assumption-row strong { font-size: 10px; }
+  .bottom-nav { width: calc(100vw - 24px); gap: 3px; padding: 6px; }
+  .nav-item { flex-direction: column; gap: 3px; min-height: 48px; padding: 5px 4px; font-size: 9px; }
+  .nav-item svg { width: 16px; height: 16px; }
+  .page-shell { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
