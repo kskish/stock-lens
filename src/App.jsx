@@ -22,6 +22,7 @@ function App() {
   const [activePage, setActivePage] = useState("profit");
   const [sharePriceUsd, setSharePriceUsd] = useState("");
   const [coveredCallValues, setCoveredCallValues] = useState({ purchasePrice: "", strikePrice: "", premium: "" });
+  const [coveredCallCurrency, setCoveredCallCurrency] = useState("CAD");
   const entries = Object.values(values);
   const hasEmpty = entries.some((value) => value.trim() === "");
   const hasInvalid = entries.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0);
@@ -292,7 +293,7 @@ function App() {
             <div className="share-note">Assumes 100 shares are assigned at the strike and USD amounts are converted to CAD using the configured rate and FX fees.</div>
           </Card>
 
-          <Card className={`card result-card share-result-card ${coveredCallResults ? (coveredCallResults.profitCad >= 0 ? "is-profit" : "is-loss") : ""}`} role="region" aria-labelledby="covered-call-result-heading" aria-live="polite" material="frosted" size="large">
+          <Card className={`card result-card share-result-card ${coveredCallResults ? ((coveredCallCurrency === "CAD" ? coveredCallResults.profitCad : coveredCallResults.profitUsd) >= 0 ? "is-profit" : "is-loss") : ""}`} role="region" aria-labelledby="covered-call-result-heading" aria-live="polite" material="frosted" size="large">
             <div className="section-heading result-heading">
               <span className="step-number">02</span>
               <div>
@@ -302,17 +303,22 @@ function App() {
             </div>
             {coveredCallResults ? (
               <>
+                <div className="currency-toggle" role="group" aria-label="Profit display currency">
+                  {["CAD", "USD"].map((currencyCode) => (
+                    <button key={currencyCode} type="button" className={coveredCallCurrency === currencyCode ? "selected" : ""} aria-pressed={coveredCallCurrency === currencyCode} onClick={() => setCoveredCallCurrency(currencyCode)}>{currencyCode}</button>
+                  ))}
+                </div>
                 <Glass className="hero-result">
-                  <span className="result-caption">ESTIMATED PROFIT IN CAD</span>
-                  <strong className="result-total share-total">{currency(coveredCallResults.profitCad, "CAD")}</strong>
-                  <span className="result-status"><span className="status-dot" /> Includes premium and estimated FX fees</span>
+                  <span className="result-caption">ESTIMATED PROFIT IN {coveredCallCurrency}</span>
+                  <strong className="result-total share-total">{currency(coveredCallCurrency === "CAD" ? coveredCallResults.profitCad : coveredCallResults.profitUsd, coveredCallCurrency)}</strong>
+                  <span className="result-status"><span className="status-dot" /> {coveredCallCurrency === "CAD" ? "Includes premium and estimated FX fees" : "USD result; no currency conversion or FX fees"}</span>
                 </Glass>
                 <div className="conversion-breakdown share-breakdown">
                   <div className="assumption-row"><span>Premium rate on purchase price</span><strong>{coveredCallResults.premiumRate.toFixed(2)}%</strong></div>
-                  <div className="assumption-row"><span>Premium received, net of sell FX fee</span><strong>{currency(coveredCallResults.premiumCad, "CAD")}</strong></div>
-                  <div className="assumption-row"><span>Share gain or loss at strike, after FX fees</span><strong className={coveredCallResults.stockGainCad >= 0 ? "positive" : "negative"}>{currency(coveredCallResults.stockGainCad, "CAD")}</strong></div>
+                  <div className="assumption-row"><span>{coveredCallCurrency === "CAD" ? "Premium received, net of sell FX fee" : "Premium received"}</span><strong>{currency(coveredCallCurrency === "CAD" ? coveredCallResults.premiumCad : coveredCallResults.premiumUsd, coveredCallCurrency)}</strong></div>
+                  <div className="assumption-row"><span>{coveredCallCurrency === "CAD" ? "Share gain or loss at strike, after FX fees" : "Share gain or loss at strike"}</span><strong className={(coveredCallCurrency === "CAD" ? coveredCallResults.stockGainCad : coveredCallResults.stockGainUsd) >= 0 ? "positive" : "negative"}>{currency(coveredCallCurrency === "CAD" ? coveredCallResults.stockGainCad : coveredCallResults.stockGainUsd, coveredCallCurrency)}</strong></div>
                   <div className="assumption-row"><span>Shares assigned</span><strong>{coveredCallResults.shares}</strong></div>
-                  <div className="assumption-row"><span>FX rate / fee per conversion</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")} · {(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>
+                  {coveredCallCurrency === "CAD" && <div className="assumption-row"><span>FX rate / fee per conversion</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")} · {(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>}
                 </div>
               </>
             ) : (

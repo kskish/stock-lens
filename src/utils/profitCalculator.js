@@ -45,10 +45,15 @@ export function calculateCoveredCall(purchasePriceUsd, strikePriceUsd, premiumPe
   const stockCostCad = shares * purchasePriceUsd * USD_TO_CAD_RATE * (1 + FX_FEE_RATE);
   const assignmentProceedsCad = shares * strikePriceUsd * USD_TO_CAD_RATE * (1 - FX_FEE_RATE);
   const premiumCad = shares * premiumPerShareUsd * USD_TO_CAD_RATE * (1 - FX_FEE_RATE);
+  const stockGainUsd = shares * (strikePriceUsd - purchasePriceUsd);
+  const premiumUsd = shares * premiumPerShareUsd;
 
   return {
     shares,
     premiumRate,
+    premiumUsd,
+    stockGainUsd,
+    profitUsd: stockGainUsd + premiumUsd,
     premiumCad,
     stockGainCad: assignmentProceedsCad - stockCostCad,
     profitCad: assignmentProceedsCad + premiumCad - stockCostCad,
