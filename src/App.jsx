@@ -166,6 +166,7 @@ function App() {
               <div className="conversion-breakdown">
                 <div className="assumption-row"><span>Purchase cost in CAD, incl. buy FX fee</span><strong>{currency(results.purchaseCostCad, "CAD")}</strong></div>
                 <div className="assumption-row"><span>Sale proceeds in CAD, after sell FX fee</span><strong>{currency(results.saleValueCad, "CAD")}</strong></div>
+                <div className="assumption-row"><span>Net profit as % of purchase cost</span><strong className={results.profitPercentage >= 0 ? "positive" : "negative"}>{results.profitPercentage.toFixed(2)}%</strong></div>
                 <div className="assumption-row"><span>Buy conversion fee</span><strong>{currency(results.purchaseFxFeeCad, "CAD")}</strong></div>
                 <div className="assumption-row"><span>Sell conversion fee</span><strong>{currency(results.saleFxFeeCad, "CAD")}</strong></div>
               </div>

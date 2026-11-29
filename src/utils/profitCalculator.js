@@ -11,6 +11,7 @@ export function calculateProfit(shares, purchasePrice, sellingPrice) {
   const saleFxFeeCad = saleValueCadBeforeFee * FX_FEE_RATE;
   const saleValueCad = saleValueCadBeforeFee - saleFxFeeCad;
   const finalProfitCad = saleValueCad - purchaseCostCad;
+  const profitPercentage = purchaseCostCad > 0 ? (finalProfitCad / purchaseCostCad) * 100 : 0;
 
   return {
     purchaseCostUsd,
@@ -21,6 +22,7 @@ export function calculateProfit(shares, purchasePrice, sellingPrice) {
     saleValueCad,
     saleFxFeeCad,
     finalProfitCad,
+    profitPercentage,
   };
 }
 
