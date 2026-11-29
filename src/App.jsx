@@ -21,6 +21,7 @@ function App() {
   const [isDark, setIsDark] = useState(() => localStorage.getItem("stock-lens-theme") === "dark");
   const [activePage, setActivePage] = useState("profit");
   const [sharePriceUsd, setSharePriceUsd] = useState("");
+  const [sharePriceCurrency, setSharePriceCurrency] = useState("CAD");
   const [coveredCallValues, setCoveredCallValues] = useState({ purchasePrice: "", strikePrice: "", premium: "" });
   const [coveredCallCurrency, setCoveredCallCurrency] = useState("CAD");
   const [includeCoveredCallPremium, setIncludeCoveredCallPremium] = useState(true);
@@ -90,7 +91,7 @@ function App() {
           </Button>
         </div>
         <h1>Stock Profit Converter</h1>
-        <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : activePage === "shares" ? "Estimate the Canadian dollars needed to buy 100 shares." : "Estimate your covered call premium and profit if your shares are called away."}</p>
+        <p className="intro">{activePage === "profit" ? "See what your investment could earn in Canadian dollars." : activePage === "shares" ? "Estimate the cost of 100 shares in CAD or USD." : "Estimate your covered call premium and profit if your shares are called away."}</p>
       </header>
 
       {activePage === "profit" ? <div className="layout">
@@ -228,36 +229,49 @@ function App() {
                 <span className="field-hint" id="share-price-hint">Price of one share in US dollars</span>
               </div>
             </div>
-            <div className="share-note">Estimate includes the configured buy-side FX conversion fee.</div>
+            <div className="share-note">{sharePriceCurrency === "CAD" ? "CAD estimate includes the configured buy-side FX conversion fee." : "USD estimate uses the entered share price without currency conversion or FX fees."}</div>
           </Card>
 
           <Card className="card result-card share-result-card" role="region" aria-labelledby="share-result-heading" aria-live="polite" material="frosted" size="large">
             <div className="section-heading result-heading">
               <span className="step-number">02</span>
               <div>
-                <h2 id="share-result-heading">CAD needed</h2>
+                <h2 id="share-result-heading">{sharePriceCurrency} needed</h2>
                 <p>For 100 shares at your entered price.</p>
               </div>
             </div>
             {shareResults ? (
               <>
+                <div className="result-controls share-currency-controls">
+                  <div className="currency-toggle" role="group" aria-label="Buying power display currency">
+                    {["CAD", "USD"].map((currencyCode) => (
+                      <button key={currencyCode} type="button" className={sharePriceCurrency === currencyCode ? "selected" : ""} aria-pressed={sharePriceCurrency === currencyCode} onClick={() => setSharePriceCurrency(currencyCode)}>{currencyCode}</button>
+                    ))}
+                  </div>
+                </div>
                 <Glass className="hero-result">
                   <span className="result-caption">ESTIMATED BUYING POWER REQUIRED</span>
-                  <strong className="result-total share-total">{currency(shareResults.totalCad, "CAD")}</strong>
-                  <span className="result-status"><span className="status-dot" /> Includes buy FX fee</span>
+                  <strong className="result-total share-total">{currency(sharePriceCurrency === "CAD" ? shareResults.totalCad : shareResults.totalUsd, sharePriceCurrency)}</strong>
+                  <span className="result-status"><span className="status-dot" /> {sharePriceCurrency === "CAD" ? "Includes buy FX fee" : "No currency conversion or FX fee"}</span>
                 </Glass>
                 <div className="conversion-breakdown share-breakdown">
                   <div className="assumption-row"><span>Shares</span><strong>{shareResults.shares}</strong></div>
-                  <div className="assumption-row"><span>Total stock price</span><strong>{currency(shareResults.totalUsd, "USD")}</strong></div>
-                  <div className="assumption-row"><span>Converted at 1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</span><strong>{currency(shareResults.exchangeValueCad, "CAD")}</strong></div>
-                  <div className="assumption-row"><span>Buy FX conversion fee ({(FX_FEE_RATE * 100).toFixed(1)}%)</span><strong>{currency(shareResults.fxFeeCad, "CAD")}</strong></div>
+                  {sharePriceCurrency === "CAD" ? (
+                    <>
+                      <div className="assumption-row"><span>Total stock price</span><strong>{currency(shareResults.totalUsd, "USD")}</strong></div>
+                      <div className="assumption-row"><span>Converted at 1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</span><strong>{currency(shareResults.exchangeValueCad, "CAD")}</strong></div>
+                      <div className="assumption-row"><span>Buy FX conversion fee ({(FX_FEE_RATE * 100).toFixed(1)}%)</span><strong>{currency(shareResults.fxFeeCad, "CAD")}</strong></div>
+                    </>
+                  ) : (
+                    <div className="assumption-row"><span>Total cost in USD</span><strong>{currency(shareResults.totalUsd, "USD")}</strong></div>
+                  )}
                 </div>
               </>
             ) : (
               <div className="empty-state share-empty-state">
                 <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16" /><path d="M8 15h2m2-4h2m2-4h2" /></svg></div>
                 <h3>{sharePriceInvalid ? "Check the stock price" : "Your estimate will appear here"}</h3>
-                <p>{sharePriceInvalid ? "Enter a valid price that is zero or greater." : "Enter a price per share to see the CAD needed for 100 shares."}</p>
+                <p>{sharePriceInvalid ? "Enter a valid price that is zero or greater." : "Enter a price per share to see the cost for 100 shares."}</p>
               </div>
             )}
           </Card>
