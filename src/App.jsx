@@ -17,7 +17,8 @@ const currency = (value, code) =>
   }).format(value);
 
 function App() {
-  const [values, setValues] = useState({ shares: "", purchasePrice: "", sellingPrice: "" });
+  const [values, setValues] = useState({ shares: "100", purchasePrice: "", sellingPrice: "" });
+  const [profitCurrency, setProfitCurrency] = useState("CAD");
   const [isDark, setIsDark] = useState(() => localStorage.getItem("stock-lens-theme") === "dark");
   const [activePage, setActivePage] = useState("profit");
   const [sharePriceUsd, setSharePriceUsd] = useState("");
@@ -31,7 +32,7 @@ function App() {
   const results = !hasEmpty && !hasInvalid
     ? calculateProfit(Number(values.shares), Number(values.purchasePrice), Number(values.sellingPrice))
     : null;
-  const isProfit = results && results.finalProfitCad >= 0;
+  const isProfit = results && (profitCurrency === "CAD" ? results.finalProfitCad : results.grossProfitUsd) >= 0;
   const sharePriceEmpty = sharePriceUsd.trim() === "";
   const sharePriceInvalid = !Number.isFinite(Number(sharePriceUsd)) || Number(sharePriceUsd) < 0;
   const shareResults = !sharePriceEmpty && !sharePriceInvalid
@@ -50,7 +51,7 @@ function App() {
   }
 
   function clearInputs() {
-    setValues({ shares: "", purchasePrice: "", sellingPrice: "" });
+    setValues({ shares: "100", purchasePrice: "", sellingPrice: "" });
   }
 
   function clearSharePrice() {
@@ -101,6 +102,14 @@ function App() {
             <div>
               <h2 id="details-heading">Your trade</h2>
               <p>Enter your share details to get an estimate.</p>
+            </div>
+          </div>
+          <div className="profit-currency-row">
+            <span className="field-label">Display currency</span>
+            <div className="currency-toggle" role="group" aria-label="Profit display currency">
+              {["USD", "CAD"].map((code) => (
+                <button key={code} type="button" className={profitCurrency === code ? "selected" : ""} aria-pressed={profitCurrency === code} onClick={() => setProfitCurrency(code)}>{code}</button>
+              ))}
             </div>
           </div>
           <div className="fields-heading">
@@ -155,27 +164,27 @@ function App() {
           {results ? (
             <>
               <Glass className="hero-result">
-                <span className="result-caption">ESTIMATED {isProfit ? "PROFIT" : "LOSS"} IN CAD</span>
-                <strong className="result-total">{currency(results.finalProfitCad, "CAD")}</strong>
-                <span className="result-status"><span className="status-dot" /> After buy + sell FX fees</span>
+                <span className="result-caption">ESTIMATED {((profitCurrency === "CAD" ? results.finalProfitCad : results.grossProfitUsd) >= 0) ? "PROFIT" : "LOSS"} IN {profitCurrency}</span>
+                <strong className="result-total">{currency(profitCurrency === "CAD" ? results.finalProfitCad : results.grossProfitUsd, profitCurrency)}</strong>
+                <span className="result-status"><span className="status-dot" /> {profitCurrency === "CAD" ? "After buy + sell FX fees" : "USD result; no FX fees"}</span>
               </Glass>
               <div className="breakdown">
                 <div className="breakdown-row"><span>Total purchase cost</span><strong>{currency(results.purchaseCostUsd, "USD")} <small>USD</small></strong></div>
                 <div className="breakdown-row"><span>Total sale value</span><strong>{currency(results.saleValueUsd, "USD")} <small>USD</small></strong></div>
                 <div className="breakdown-row"><span>Gross {results.grossProfitUsd < 0 ? "loss" : "profit"}</span><strong className={results.grossProfitUsd < 0 ? "negative" : "positive"}>{currency(results.grossProfitUsd, "USD")} <small>USD</small></strong></div>
               </div>
-              <div className="conversion-breakdown">
+              {profitCurrency === "CAD" && <div className="conversion-breakdown">
                 <div className="assumption-row"><span>Purchase cost in CAD, incl. buy FX fee</span><strong>{currency(results.purchaseCostCad, "CAD")}</strong></div>
                 <div className="assumption-row"><span>Sale proceeds in CAD, after sell FX fee</span><strong>{currency(results.saleValueCad, "CAD")}</strong></div>
                 <div className="assumption-row"><span>Net profit as % of purchase cost</span><strong className={results.profitPercentage >= 0 ? "positive" : "negative"}>{results.profitPercentage.toFixed(2)}%</strong></div>
                 <div className="assumption-row"><span>Buy conversion fee</span><strong>{currency(results.purchaseFxFeeCad, "CAD")}</strong></div>
                 <div className="assumption-row"><span>Sell conversion fee</span><strong>{currency(results.saleFxFeeCad, "CAD")}</strong></div>
-              </div>
-              <div className="assumptions">
+              </div>}
+              {profitCurrency === "CAD" && <div className="assumptions">
                 <div className="assumption-row"><span>Reference exchange rate</span><strong>1 USD = {currency(USD_TO_CAD_RATE, "CAD")}</strong></div>
                 <div className="assumption-row"><span>FX conversion fee per conversion</span><strong>{(FX_FEE_RATE * 100).toFixed(1)}%</strong></div>
-              </div>
-              <p className="formula-note">The 1.5% is the conversion fee, charged on top of the corporate exchange rate, once when buying and again when selling. Assumes CAD-funded trades with USD proceeds converted back to CAD.</p>
+              </div>}
+              {profitCurrency === "CAD" && <p className="formula-note">The 1.5% is the conversion fee, charged on top of the corporate exchange rate, once when buying and again when selling. Assumes CAD-funded trades with USD proceeds converted back to CAD.</p>}
             </>
           ) : (
             <div className="empty-state">
